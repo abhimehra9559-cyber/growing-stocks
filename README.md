@@ -166,7 +166,7 @@ The app has five places, in a row at the top:
 |---|---|---|
 | **This month** | I have some money to invest. What did the rule pick? | One stock, an index fund, and why |
 | **My stocks** | Do I need to do anything about what I own? | Today · Watchlist |
-| **Find stocks** | Which companies are growing? | Board · Breakouts · Long-term · Themes |
+| **Find stocks** | Which companies are growing? | Board · Strong growers · Breakouts · Long-term · Themes |
 | **Check a stock** | Is this one any good? | Stock · Compare · Filings |
 | **Track record** | Does any of this work? | The tests, and a sandbox to try your own rules |
 
@@ -182,7 +182,7 @@ prices you're looking at. It works on a phone-sized window too: wide tables slid
 | **Leader** | Business growing strongly, price near its highs, already up 80–150% in a year | The strongest group in the tests |
 | **Emerging** | Growth is speeding up or profit margins are getting wider, and the price has started to agree. Up less than 80% in a year | Earlier stage, similar results in the tests |
 | **Wait** | Business is growing but the price hasn't agreed yet | Watch only. The **trigger** is the price it has to close above first |
-| **Hot** | Passes everything, but already up more than 150% in a year | Shown on purpose, **not** a buy: about half of these hit the −20% stop in the tests |
+| **Hot** | Passes everything, but already up more than 150% in a year | The bumpiest group: about half hit the −20% stop in the tests. As a group the strongest, calmest risers still did best in 2024–26 |
 | **Broke** | Was on the list yesterday, isn't today | Check why, especially if you own it |
 
 ### This month: one stock, once a month
@@ -191,8 +191,8 @@ prices you're looking at. It works on a phone-sized window too: wide tables slid
 
 For people who don't want to follow the market every day. Open it once a month:
 
-- **The stock**: the steadiest *leader* or *emerging* stock that you don't already own and whose share price fits your
-  money. It shows how many shares, the cost, the price to sell at, the review date, three plain reasons and the main
+- **The stock**: the fast grower with the [strongest calm rise](#strong-growers-the-monthly-picks-list) that you don't
+  already own and whose share price fits your money. It shows how many shares, the cost, the price to sell at, the review date, three plain reasons and the main
   risk. It is chosen on the first scan of the month and doesn't change after that.
 - **The index fund**: the rest of your money. One stock can halve; an index fund holds hundreds. Choose the split under
   **Change my plan** (it starts at half and half).
@@ -200,7 +200,8 @@ For people who don't want to follow the market every day. Open it once a month:
 - **What you own**: only the stocks that hit the exit rule or are due for the six-month review.
 - **How the picks are doing**: every pick is saved and compared with the Nifty 500 over the same days, good or bad.
 
-Stocks on NSE's watch lists, or with a serious recent filing, are skipped, and you can see which ones.
+Stocks where NSE limits trading, or with a serious recent filing, are skipped, and you can see which ones. NSE's first-stage
+watch list isn't a reason to skip: a stock can land there just for rising a lot.
 It shows what a tested rule picked. It isn't advice, and it never places an order: you decide.
 
 ### My stocks
@@ -234,6 +235,12 @@ shrink to a list of around 100. Within each label, stocks are sorted by a **stea
 
 Filters: label, industries to hide, a **Max price** box (handy for small accounts: about ₹2,500 suits a ₹10,000
 account) and **Hide lumpy**, which hides companies whose latest result jumped because of a one-off.
+
+#### Strong growers: the monthly pick's list
+
+Leader, emerging and hot stocks that trade at least ₹2 crore a day, in order of **calm strength**: the past year's price
+rise, leaving out the latest month, divided by how much the price moves on a normal day. A steady climb beats the same
+rise made in wild jumps. The monthly pick is the first one you can afford that has no warning.
 
 #### Breakouts: chart patterns, checked against 20 years of history
 
@@ -539,7 +546,7 @@ flowchart TD
     E -->|yes| F(["<b>How far it already ran</b><br/>price rise over 1 year"])
     F -->|"under 80%"| D(["<b>Speeding up</b><br/>growth getting faster<br/>or margins widening"])
     F -->|"80–150%"| H["<b>LEADER</b>"]
-    F -->|"over 150%"| I["<b>HOT</b><br/>shown, not a buy"]
+    F -->|"over 150%"| I["<b>HOT</b><br/>bumpiest ride"]
     D --> G["<b>EMERGING</b>"]
 ```
 
@@ -608,19 +615,27 @@ Two surprises that changed the app:
 Ideas that were tested and **not used** because they didn't clearly hold up: removing growth jumps above 100%, a strict
 "calm price only" filter, stricter or looser growth limits, a cheap P/E or P/S test, switching rules depending on the
 overall market, and adding price momentum to the steadiness score (it helped in some periods and hurt in others).
+What did work was using a *calm* price rise on its own, for the monthly pick below.
 
-**And one stock a month?** The *This month* tab was replayed with ₹500 a month from June 2023 to December 2026, costs
-included, tax not. "Middle" and "unlucky" come from 150 imaginary investors who each took one of the top five every month:
+**And one stock a month?** The *This month* rule was replayed with ₹500 a month from January 2024 to December 2026. The
+test used each result only after NSE published it, included companies that later disappeared, and counted costs but not
+tax. "Middle" and "unlucky" come from 120 imaginary investors who each took one of the top five, over five buying days:
 
 | What they bought | Middle investor, a year | Unlucky 1 in 10 |
 |---|---:|---:|
-| **The rule's stock, with the exit rule** | **+20%** | +4% |
-| Any random leader or emerging stock, with the exit rule | +19% | −4% |
-| Any random stock, with the exit rule | −1% | −19% |
-| Nifty 500 | +7% | +7% |
+| **Strongest calm rise among growers (used now)** | **+38%** | +19% |
+| Steadiest leader or emerging stock (used before) | +26% | +8% |
+| Any random stock | −10% | −24% |
+| Nifty 500 | +4% | +4% |
 
-Always taking the very first pick made +12%. The gap between +20%, +12% and +4% is luck: with one stock a month,
-luck is a big part of the result. That is why the tab puts an index fund beside it.
+Always taking the very first pick made +35%.
+
+Read that with care. This was the best of many rules tried on the same three years, so expect less. About 1 pick in 5 fell
+20% or more within six months, 2025 was a losing year for a group of ten, and in 2017–19 the same rule lost about 11% a
+year. That is why the tab puts an index fund beside it.
+
+What did **not** work: buying companies whose results look most like past winners did at first. That idea was tested on
+160,000 company-months since 2012, and in 2024–26 it lost money.
 
 You can re-run every number yourself. See [For developers](#for-developers).
 
@@ -630,8 +645,8 @@ You can re-run every number yourself. See [For developers](#for-developers).
 
 The app suggests one simple rule for what you hold:
 
-> **Sell if the price closes 20% below what you paid. At six months, keep it only if it is still a leader or
-> emerging.**
+> **Sell if the price closes 20% below what you paid. At six months, keep it only if it is still a leader,
+> emerging or hot.**
 
 Is that the best rule? Here is the honest test (578 finished trades, every results season since mid-2023; every
 rule sells within six months, so they are compared fairly):

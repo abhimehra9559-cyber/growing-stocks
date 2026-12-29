@@ -52,6 +52,7 @@ details { border-bottom: 1px solid var(--line); } summary { min-height: 44px; di
 summary::-webkit-details-marker { display: none; } summary::after { content: "+"; font-size: 18px; } details[open] > summary::after { content: "−"; } details > :not(summary) { margin-bottom: 12px; }
 .how { border: 0; margin: 6px 0 0; } .how summary { min-height: 40px; font-size: 13px; } .how p, .about p { margin: 0 0 8px; } .thumb { border-left: 2px solid var(--amber); padding-left: 12px; color: var(--text); }
 .ask summary { color: var(--text); padding: 8px 0; gap: 12px; } .ask .m { display: flex; gap: 10px; } .ask small { display: block; color: var(--dim); font-size: 13px; line-height: 1.45; } .ask small b { color: var(--text); font-weight: 400; } .ask > div { padding-left: 18px; }
+.more { border: 0; } .more summary { color: var(--amber); } .more > div > b { color: var(--text); font-weight: 700; display: block; margin-top: 12px; } .more p { margin: 2px 0 0; } .more p b { color: var(--text); font-weight: 700; }
 .lesson summary { color: var(--text); min-height: 50px; }
 svg { display: block; width: 100%; touch-action: pan-y; } svg text { font: 11px mono, monospace; fill: var(--dim); }
 #sheet { position: fixed; inset: 0; z-index: 3; background: rgba(0, 0, 0, .7); display: none; align-items: flex-end; } #sheet.on { display: flex; }
@@ -71,7 +72,7 @@ const WORDS = {
   leader: ["leader", "A company whose sales and profit are growing fast, whose price is in an uptrend, and which has already risen 80–150% in a year.", "The growth is proven, but part of the rise has already happened."],
   emerging: ["emerging", "Growth is strong and speeding up, the price is in an uptrend, but it has not yet risen 80% in a year.", "Often the earlier stage of a leader. Less proven, with less of the rise behind it."],
   wait: ["wait", "The business is growing, but the price doesn't agree yet: it is below its 200-day average or too far under its yearly high.", "Watch only. It becomes emerging if it closes above its trigger price."],
-  hot: ["hot", "Still growing, but the price already rose more than 150% in a year.", "In the tests, stocks this hot hit the −20% stop more often than leaders (48% of the time against 32%). Shown so you know, not to chase."],
+  hot: ["hot", "Still growing, but the price already rose more than 150% in a year.", "In the tests, stocks this hot hit the −20% stop more often than leaders (48% of the time against 32%). The monthly rule may still pick one, because in 2024–26 the strongest calm risers did best as a group."],
   broke: ["broke", "It was on the list, and then its price trend broke.", "The reason for being on the list is gone, at least for now."],
   strong: ["strong quarters", "How many of the last 3 quarters had both sales and profit up more than 15% against the same quarter a year before.", "One good quarter can be luck. Two or three is a pattern, so the rule needs at least 2."],
   salesg: ["sales growth", "How much more the company sold in its latest quarter than in the same quarter a year ago.", "Compared with a year ago, not with last quarter, because many businesses have busy and quiet seasons."],
@@ -83,6 +84,7 @@ const WORDS = {
   high52: ["distance from the yearly high", "How far today's price is below its highest price in a year.", "The rule wants it within 15%. A stock far below its high usually fell for a reason."],
   year: ["1-year rise", "How much the price changed over the last year.", "80% or more makes a growing stock a leader. Above 150% it is called hot."],
   steady: ["steadiness", "A score from 0 to 100 that puts the list in order. Four parts, 25 points each: size of the company, calm daily price, shares really being taken home (delivery), and a rising margin.", "It doesn't say the stock will rise. In the tests, the steadiest growers hit the −20% stop far less often than the fastest ones."],
+  cstrength: ["calm strength", "How much the price rose over the past year, leaving out the latest month, divided by how wildly it moves on a normal day.", "Two stocks both rose 100%. The one that climbed steadily scores higher than the one that jumped around."],
   size: ["size", "What the whole company costs: share price times the number of shares, in ₹ crore. Also called market cap.", "Under ₹5,000 crore is commonly called small. Small companies move more, both ways."],
   calm: ["calm price", "How small the stock's normal daily moves are, against the rest of the list.", "Calmer stocks touch the stop by accident less often."],
   delivery: ["delivery", "The share of traded shares that buyers kept, instead of selling them again the same day.", "High delivery means people are buying to hold. Very low delivery is mostly day traders."],
@@ -91,7 +93,7 @@ const WORDS = {
   capex: ["building capacity", "Whether the company is putting serious money into new factories or equipment.", "It can mean more sales later. It can also mean debt, and waiting."],
   trigger: ["trigger", "The price a stock must close above before the setup counts.", "Close, not touch: many moves during the day are gone by the evening."],
   stop: ["stop", "The price where you accept that it didn't work and sell, decided before you buy. This app uses 20% below what you paid, at the day's close.", "It is insurance and it costs a little. In 578 past trades it lowered the average from +12.6% to +11.6%, but the worst trade went from −56% to −35%."],
-  review: ["6-month review", "Six months after buying, look again: the rule keeps the stock only if it is still a leader or emerging.", "It stops you from holding something forever just because you own it."],
+  review: ["6-month review", "Six months after buying, look again: the rule keeps the stock only if it is still a leader, emerging or hot.", "It stops you from holding something forever just because you own it."],
   index: ["index fund", "A fund that simply owns all the big companies of a list, like the Nifty 500.", "You can't pick wrong, and one company failing hardly matters. That is why half of the plan goes there."],
   median: ["middle result", "Line up all results from worst to best and take the one in the middle. Also called the median.", "More honest than the average, which one huge winner can pull up."],
   backtest: ["backtest", "Trying a rule on past data, using only what was known on each day.", "Good results in the past are a hint, not a promise. Rules can fit the past by luck."],
@@ -129,18 +131,18 @@ const LESSONS = [
     <li><span class="am">4</span><span><b>run-up</b>: how much it already rose decides which label it gets.</span></li></ul>
     <p>Good results with a falling price fail. So does a rising price without results. Both have to agree.</p>`],
   ["the five labels", `<ul class="pts"><li><span class="LEADER">leader</span><span>growing, already up 80–150% in a year</span></li><li><span class="EMERGING">emerging</span><span>growth speeding up, less than 80% up</span></li>
-    <li><span class="WAIT">wait</span><span>growing, but the price is still weak</span></li><li><span class="HOT">hot</span><span>up over 150%: late</span></li><li><span class="BROKE">broke</span><span>its trend broke</span></li></ul>
+    <li><span class="WAIT">wait</span><span>growing, but the price is still weak</span></li><li><span class="HOT">hot</span><span>up over 150%: still growing, but it swings hardest</span></li><li><span class="BROKE">broke</span><span>its trend broke</span></li></ul>
     <p>A label is a description, not an order. It can change with the next results or the next bad week.</p>`],
   ["reading a stock in two minutes", `<ul class="pts"><li><span class="am">1</span><span>Read <b>in short</b> at the top: business, price, market.</span></li>
     <li><span class="am">2</span><span>Go through the nine questions. Start with the red ones.</span></li>
     <li><span class="am">3</span><span>Look at the chart: is the line above the dotted ${t("avg200", "200-day average")}? Then the result bars: steady steps up are better than one tall bar.</span></li>
     <li><span class="am">4</span><span>Check the ${t("pe", "P/E")} and the warnings. What could go wrong?</span></li>
     <li><span class="am">5</span><span>Say in one sentence why you want it. If you can't, skip it.</span></li></ul><p>Tap any word with a dotted line under it to learn it.</p>`],
-  ["the monthly plan", `<p>Once a month the rule picks <b>one</b> stock: the steadiest leader or emerging one that fits your money. Part goes into it, the rest into an ${t("index", "index fund")}.</p>
+  ["the monthly plan", `<p>Once a month the rule picks <b>one</b> stock: the fast grower with the strongest calm rise that fits your money. Part goes into it, the rest into an ${t("index", "index fund")}.</p>
     <p>Why so little? Because fewer decisions means fewer mistakes, and because even a good rule is wrong very often. The index fund keeps one bad pick from hurting much.</p>
     <p>The pick is fixed for the month and kept in the record forever, good or bad.</p>`],
   ["when to sell", `<p>Decide it <b>before</b> you buy. The app's rule has two parts:</p><ul class="pts"><li><span class="dn">▼</span><span>it closes 20% below your price: sell. That is the ${t("stop", "stop")}.</span></li>
-    <li><span class="am">◎</span><span>six months pass: keep it only if it is still a leader or emerging. That is the ${t("review", "review")}.</span></li></ul>
+    <li><span class="am">◎</span><span>six months pass: keep it only if it is still a leader, emerging or hot. That is the ${t("review", "review")}.</span></li></ul>
     <p>A 20% loss needs a 25% gain to recover. A 50% loss needs 100%. That is why the stop matters more than the pick.</p>`],
   ["breakouts, honestly", `<p>A ${t("breakout", "breakout")} looks like the start of something. We checked 109,730 of them over 20 years: on their own they did <b>worse</b> than an average stock.</p>
     <p>They did best when the company was also growing (${t("grade", "grade A")}), and worst in stocks with a ${t("weakyear", "weak year")} or ${t("lowdel", "low delivery")}. Use the list to learn to read charts, not as a reason to buy.</p>`],
@@ -166,7 +168,7 @@ const label = l => l ? t(l.toLowerCase(), `<span class="${esc(l)}">${esc(l.toLow
 const h2 = (a, b = "") => `<h2><span>${a}</span>${b ? `<em style="font-style:normal">${b}</em>` : ""}</h2>`;
 const row = (a, b, sub = "") => `<div class="row"><span>${a}${sub ? `<small>${sub}</small>` : ""}</span><span>${b}</span></div>`;
 const open = (s, b, sub = "", l = "") => `<button class="row" data-s="${esc(s)}"><span><b>${esc(s)}</b>${l}<small>${sub}</small></span><span>${b}</span></button>`;
-const about = (k, x, g) => `<details class="about" data-k="${k}"${localStorage.getItem("seen_" + k) ? "" : " open"}><summary>what am I looking at?</summary><div class="note"><p>${x}</p>${D.teach && D.teach.guide[g] ? tips(D.teach.guide[g]) : ""}</div></details>`;
+const about = (k, x, g) => `<details class="about" data-k="${k}"${localStorage.getItem("seen_" + k) ? "" : " open"}><summary>what am I looking at?</summary><div class="note"><p>${x}</p>${D.teach && D.teach.guide[g] ? tips(g) : ""}</div></details>`;
 const LAB = l => l ? ` <span class="${esc(l)}" style="font-size:12px">${esc(l.toLowerCase())}</span>` : "";
 
 /* ---------- charts */
@@ -200,19 +202,20 @@ const md = x => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 const fill = (k, a) => md((D.teach.say[k] || "").replace(/\{(\d)\}/g, (_, i) => a[i] ?? ""));
 const mark = v => `<span class="${v > 0 ? "up" : v < 0 ? "dn" : "am"}">${v > 0 ? "▲" : v < 0 ? "▼" : "•"}</span>`;
 const say = (s, k) => D.teach && s && s.say && s.say[k] ? `<ul class="pts">${s.say[k].map(x => `<li>${mark(x[1])}<span>${fill(x[0], x.slice(2))}</span></li>`).join("")}</ul>` : "";
-const tips = g => `<p>${esc(g[1])}</p><p class="thumb"><span class="am">remember</span> ${esc(g[2])}</p>`;
-const how = k => { const g = D.teach && D.teach.guide[k]; return g ? `<details class="how"${localStorage.getItem("brief") ? "" : " open"}><summary>how to read this</summary><div class="note"><p>${esc(g[0])}</p>${tips(g)}</div></details>` : ""; };
+const more = k => D.teach.more && D.teach.more[k] ? `<details class="more"><summary>explain it fully, with an example</summary><div>${D.teach.more[k].map(([h, x]) => `<b>${esc(h)}</b><p>${md(x)}</p>`).join("")}</div></details>` : "";
+const tips = k => { const g = D.teach.guide[k]; return `<p>${esc(g[1])}</p><p class="thumb"><span class="am">remember</span> ${esc(g[2])}</p>${more(k)}`; };
+const how = k => { const g = D.teach && D.teach.guide[k]; return g ? `<details class="how"${localStorage.getItem("brief") ? "" : " open"}><summary>how to read this</summary><div class="note"><p>${esc(g[0])}</p>${tips(k)}</div></details>` : ""; };
 const nine = s => (s.say.good || []).map(([k, v, x, ...a]) => { const [q, w] = D.teach.good[k]; return `<details class="ask"><summary><span class="m">${v == null ? '<span class="dim">?</span>' : v > 0 ? '<span class="up">✓</span>' : v < 0 ? '<span class="dn">✗</span>' : '<span class="am">~</span>'}<span>${esc(q)}<small>${fill(x, a)}</small></span></span></summary><div class="note"><b>why it matters</b><br>${esc(w)}</div></details>`; }).join("");
 const brief = () => `<button class="btn" data-brief style="margin-top:20px">${localStorage.getItem("brief") ? "show all explanations" : "I know these now: fold the explanations"}</button>`;
 
 const S = {
   month() {
     const p = D.picks[D.picks.length - 1], fresh = p && p.m === D.asof.slice(0, 7), s = p && p.s && D.stocks[p.s];
-    let o = about("month", `One visit a month is enough. The app's rule picks one growing, steady stock that fits your money. The rest goes to an ${t("index", "index fund")}. You decide, and you place the order yourself.`, "month");
+    let o = about("month", `One visit a month is enough. The app's rule picks one fast-growing company whose price is rising strongly and calmly, and that fits your money. The rest goes to an ${t("index", "index fund")}. You decide, and you place the order yourself.`, "month");
     if (!p || !fresh) return o + `<div class="flag warn">This month's pick isn't on the phone yet. Open Rising on your computer, then sync.</div>` + this._picks();
     if (!p.s) o += h2(day(p.on), "") + "<h1>no stock</h1><p>Nothing passed at your price this month. The rule says: put the whole amount in the index fund. Waiting is part of it.</p>";
     else {
-      const each = D.plan.amount * D.plan.share / 100, q = Math.floor(each / p.p), spent = q * p.p, live = s && (s.l === "LEADER" || s.l === "EMERGING");
+      const each = D.plan.amount * D.plan.share / 100, q = Math.floor(each / p.p), spent = q * p.p, live = s && ["LEADER", "EMERGING", "HOT"].includes(s.l);
       if (!live) o += `<div class="flag">${esc(p.s)} has changed since it was picked: it is now ${s && s.l ? esc(s.l.toLowerCase()) : "off the list"}. If you haven't bought it, the rule says use the index fund this month.</div>`;
       o += h2(new Date(p.on).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) + ": the stock") + `<h1 class="am">${esc(p.s)}</h1><div class="dim">${esc(s && s.n)}</div>`
         + row("price when picked", rs(p.p), day(p.on)) + row("your part", `${q} share${q === 1 ? "" : "s"}, ₹${num(spent)}`) + row("the rest: " + t("index", "index fund"), "₹" + num(D.plan.amount - spent))
@@ -222,8 +225,8 @@ const S = {
     }
     const bad = D.mine.filter(m => m.al.some(a => a[0] !== "WARN"));
     o += h2("what you own", `${D.mine.length} stocks`) + (bad.length ? bad.map(m => open(m.s, `<span class="dn">${m.al.find(a => a[0] !== "WARN")[0].toLowerCase()}</span>`, esc(m.al.find(a => a[0] !== "WARN")[1]))).join("") : '<p class="note">No rule asks for anything today.</p>');
-    o += this._picks() + h2("does this rule work?") + D.bars.map(b => `<div style="margin:12px 0"><div class="row" style="border:0;min-height:0;padding:0"><span>${esc(b[0])}</span><span>${esc(b[2])}</span></div><div class="bar"><i style="width:${Math.max(0, b[1]) * 4}%;background:${b[3] === "best" ? "var(--amber)" : b[3] === "index" ? "var(--blue)" : "var(--dim)"}"></i></div></div>`).join("")
-      + `<p class="note">${esc(D.proof)} It is one period, and one stock can still halve.</p>` + how("works");
+    o += this._picks() + h2("does this rule work?") + D.bars.map(b => `<div style="margin:12px 0"><div class="row" style="border:0;min-height:0;padding:0"><span>${esc(b[0])}</span><span>${esc(b[2])}</span></div><div class="bar"><i style="width:${Math.max(0, b[1]) * 2.5}%;background:${b[3] === "best" ? "var(--amber)" : b[3] === "index" ? "var(--blue)" : "var(--dim)"}"></i></div></div>`).join("")
+      + `<p class="note">${esc(D.proof)} Those were three good years for growing companies. In 2017–19 the same rule lost about 11% a year, and one stock can still halve.</p>` + how("works");
     return o;
   },
   _picks() {
@@ -245,7 +248,7 @@ const S = {
   },
   find() {
     const sub = cur.sub || "board";
-    return `<div class="sub">${["board", "breakouts", "long-term", "themes"].map(x => `<button data-go="find" data-sub="${x}" class="${x === sub ? "on" : ""}">${x}</button>`).join("")}</div>` + F[sub]();
+    return `<div class="sub">${["board", "strong", "breakouts", "long-term", "themes"].map(x => `<button data-go="find" data-sub="${x}" class="${x === sub ? "on" : ""}">${x}</button>`).join("")}</div>` + F[sub]();
   },
   check() {
     return `<label for="q">name or symbol</label><input id="q" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="for example TITAN" value="${esc(cur.q || "")}"><div id="hits"></div>`
@@ -319,6 +322,12 @@ const F = {
       + (f !== "all" ? `<p class="note">${WORDS[f.toLowerCase()][1]} ${WORDS[f.toLowerCase()][2]}</p>` : "")
       + v.map(([n, s]) => open(n, `${rs(s.c)}<small>steady ${num(s.sc)}</small>`, `${s.t ? `sales ${pct(s.t[1][0])} · profit ${pct(s.t[2][0])}<br>` : ""}${esc(s.i || s.n)}`, LAB(s.l) + (s.new ? ' <span class="am" style="font-size:12px">new</span>' : ""))).join("")
       + (v.length ? "" : '<p class="note">None today.</p>') + (left ? `<button class="btn" data-hid style="margin-top:14px">${hid ? "hide" : "show"} ${left} left out</button><p class="note">Left out at first: ${t("sector", "some sectors")}, ${t("lumpy", "one-off quarters")} and very small companies.</p>` : "");
+  },
+  strong() {
+    const v = (D.strong || []).slice(0, 20);
+    return about("strong", `Companies that are really growing, still in an uptrend, with the strongest calm rise first. The number is ${t("cstrength", "calm strength")}.`, "strong")
+      + v.map(([n, k, w], i) => { const s = D.stocks[n]; return s ? open(n, `${rs(s.c)}<small>strength ${num(k)}</small>`, `${s.t ? `sales ${pct(s.t[1][0])} · profit ${pct(s.t[2][0])}<br>` : ""}${i + 1}. up ${plain(s.y)} in a year${w ? `<br><span class="dn">⚠ ${esc(w)}</span>` : ""}`, LAB(s.l)) : ""; }).join("")
+      + (v.length ? "" : '<p class="note">Nothing here yet. Press update data on the computer once, then sync.</p>');
   },
   breakouts() {
     return about("bo", `Stocks at or near a ${t("breakout", "breakout")}, with a ${t("grade", "grade")} from 20 years of history. On their own, breakouts did worse than an average stock. ${t("weakyear", "⚠")} marks the kinds that did worst.`, "breakouts")

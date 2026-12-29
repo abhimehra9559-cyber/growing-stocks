@@ -135,7 +135,7 @@ def payload():
                          on=str(p.buy_date)[:10], rev=str((pd.Timestamp(p.buy_date) + pd.Timedelta(days=rising.REVIEW_DAYS)).date()), al=al))
         stocks.setdefault(p.symbol, dict(c=_r(last, 2), n=names.get(p.symbol, "")))
 
-    picks, plan = monthly.picks(), monthly.plan()
+    picks, plan, vetoes = monthly.picks(), monthly.plan(), monthly.vetoes()
     index = read_json(monthly.INDEX, {})  # what is already saved: no download while a phone waits
     rec = []
     for p in picks.to_dict("records"):
@@ -169,7 +169,8 @@ def payload():
                  risk=_r(r["risk"]), t1=_r(r["target1"], 2), w=r["warning"] if isinstance(r.get("warning"), str) else "", pt=r["pattern"]) for r in live.to_dict("records")],
         boev={k: dict(n=v["events"], won=_r(v["won"]), stop=_r(v["stopped"]), vs=_r(v["vs_market"])) for k, v in ev.items()},
         test=[[k, *[_r(r[c]) for c in ("n", "median", "hit", "p10")]] for k, r in agg.iterrows()], seen=seen,
-        teach=dict(say=teach.SAY, good=teach.GOOD, guide=teach.GUIDES),
+        strong=[[r.symbol, _r(r.strength, 0), vetoes.get(r.symbol, "")] for r in rising.strong(b).head(20).itertuples()],
+        teach=dict(say=teach.SAY, good=teach.GOOD, guide=teach.GUIDES, more=teach.MORE),
         news=[[s, i["date"], i["text"], i["url"]] for s, items in al.get("items", {}).items() for i in items], results=cal[["symbol", "date"]].values.tolist() if len(cal) else [])
 
 

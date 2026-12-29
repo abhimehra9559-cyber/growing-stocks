@@ -44,7 +44,7 @@ assert lv(position_alerts(100, "2026-10-01", 95, "2026-11-01", "EMERGING")) == [
 assert lv(position_alerts(100, "2026-10-01", 79, "2026-11-01", "EMERGING")) == ["EXIT"]           # 20% stop
 assert lv(position_alerts(100, "2026-01-01", 130, "2026-08-01", "LEADER")) == ["REVIEW"]           # 6m, still on board
 assert lv(position_alerts(100, "2026-01-01", 130, "2026-08-01", "not on board")) == ["EXIT"]      # 6m, dropped off
-assert "booking profit" in position_alerts(100, "2026-01-01", 300, "2026-08-01", "HOT")[0][1]  # 6m, ran too far
+assert position_alerts(100, "2026-01-01", 300, "2026-08-01", "HOT")[0][0] == "REVIEW"            # 6m, ran far, still strong: keep
 q = dict(quarter_end="2026-09-30", sales_yoy=.05, pat_yoy=.40)
 assert lv(position_alerts(100, "2026-10-01", 105, "2026-11-01", "EMERGING", q)) == ["WARN"]       # growth slowed
 
@@ -174,10 +174,15 @@ print("model names ok")
 # one stock a month: best score that is affordable, not owned, not vetoed; None when nothing passes
 import monthly  # noqa: E402
 
-_b = pd.DataFrame(dict(symbol=["HOTT", "DEAR", "MINE", "FLAG", "GOOD", "NEXT"], status=["HOT"] + ["LEADER"] * 3 + ["EMERGING"] * 2,
-                       score=[99, 90, 80, 70, 60, 50], close=[10, 900, 10, 10, 400, 10], industry="x"))
+_b = pd.DataFrame(dict(symbol=["HOTT", "DEAR", "MINE", "FLAG", "GOOD", "NEXT"], status=["WAIT"] + ["LEADER"] * 3 + ["HOT", "EMERGING"],
+                       strength=[99, 90, 80, 70, 60, 50], turn_cr=[9, 9, 9, 9, 9, 9], close=[10, 900, 10, 10, 400, 10], industry="x"))
 _r, _p = monthly.choose(_b, 500, {"MINE"}, {"FLAG": "on NSE's watch list"})
 assert _r.symbol == "GOOD" and [s for s, _ in _p] == ["DEAR", "MINE", "FLAG"], (_r, _p)
+assert [monthly.restricted(f"Measure (LTASM) - Stage {x}") for x in ("I", "II", "IV")] == [False, True, True] and monthly.restricted("Graded Surveillance Measure - Stage I")
+import re  # noqa: E402
+import longterm as _lt  # noqa: E402
+assert not re.search(_lt.SERIOUS, "capacity addition in hose & braiding, motor winding") and re.search(_lt.SERIOUS, "income tax raid at plant")
+assert monthly.choose(_b.assign(turn_cr=1), 500)[0] is None and monthly.choose(_b.drop(columns="strength"), 500)[0] is None  # thinly traded; old file
 assert monthly.choose(_b, 500, exclude=["x"])[0] is None and monthly.choose(_b, 5)[0] is None
 _rec = monthly.record(pd.DataFrame(dict(date=["2026-12-01"], price=[100.0], now=[110.0])), "2026-12-21", {"2026-12-01": 200, "2026-12-21": 210})
 assert round(_rec.ret[0] - _rec.nifty[0], 4) == .05

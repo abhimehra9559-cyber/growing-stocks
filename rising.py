@@ -55,6 +55,25 @@ def classify(f, rules=None):
     return s
 
 
+def strong(b):
+    """The board's growers in an uptrend that trade ₹2 crore+ a day, strongest calm rise first. The monthly pick's order.
+    lookalike-lab, Dec 2026 (filings as they came out, dead companies included, costs in): one of the top 5 each month made
+    more than the steadiness order in 2024-26 at every budget and buying day tested, and in most of 2014-23 (behind for
+    cheap shares in 2014-16). 2017-19 lost money either way."""
+    if "strength" not in b or "turn_cr" not in b:  # a board saved by an older version: the next update fills it
+        return b.iloc[:0]
+    return b[b.status.isin(KEEP) & (b.turn_cr >= 2) & b.strength.notna()].sort_values(["strength", "symbol"], ascending=[False, True])
+
+
+def strength(adj):
+    """Calm price strength on the last day: the past year's rise, leaving out the latest month, divided by the stock's normal
+    daily swing over 126 days. A steady climb beats the same rise made in wild jumps."""
+    if len(adj) < 253:
+        return pd.Series(dtype=float)
+    a = adj.iloc[-260:].ffill()  # a day without a trade keeps the last price
+    return (a.iloc[-22] / a.iloc[-253] - 1) / adj.iloc[-127:].pct_change(fill_method=None).std(ddof=1)
+
+
 def explain(row, sales_base=None, profit_base=None, label=""):
     """Why a stock got its label: every gate and test with its value vs threshold, and what would change it.
     row: one stock's features (as saved in data/universe.csv). sales_base/profit_base: the year-ago quarter
@@ -123,6 +142,7 @@ def explain(row, sales_base=None, profit_base=None, label=""):
 # worst -56%), so it is a WARN on positions, not an exit.
 STOP_PCT = .20
 REVIEW_DAYS = 182  # calendar days, ~126 trading days
+KEEP = ("LEADER", "EMERGING", "HOT")  # growing and in an uptrend: what the monthly pick chooses from, and what a 6-month review keeps
 
 
 def position_alerts(buy_price, buy_date, last_close, today, status, latest_q=None):
@@ -132,11 +152,10 @@ def position_alerts(buy_price, buy_date, last_close, today, status, latest_q=Non
         out.append(("EXIT", f"Stop hit: {last_close / buy_price - 1:+.0%} from buy (rule: -{STOP_PCT:.0%})"))
     held = (pd.Timestamp(today) - pd.Timestamp(buy_date)).days
     if held >= REVIEW_DAYS:
-        keep = status in ("LEADER", "EMERGING")
+        keep = status in KEEP
         out.append(("EXIT" if not keep else "REVIEW",
-                    f"6-month review ({held}d held): " + ("still " + status + " - ok to keep" if keep else
-                    "ran 150%+ in a year (HOT) - these hit the -20% stop most often, consider booking profit"
-                    if status == "HOT" else "no longer on the board - exit")))
+                    f"6-month review ({held}d held): " + ("no longer growing in an uptrend - exit" if not keep else "still " + status + " - ok to keep"
+                    + (", but after a 150%+ year expect big swings" if status == "HOT" else ""))))
     if latest_q and pd.Timestamp(latest_q["quarter_end"]) > pd.Timestamp(buy_date) - pd.Timedelta(days=60):
         if latest_q["sales_yoy"] < .15 or latest_q["pat_yoy"] < .15:
             out.append(("WARN", f"Growth slowed in {pd.Timestamp(latest_q['quarter_end']):%b %Y} quarter "
@@ -230,6 +249,7 @@ def scan():
     f["high52"] = (g.close.iloc[i] / f.off_high.reindex(g.close.columns)).reindex(f.index)
     f["ret3m"] = (g.adj.iloc[i] / g.adj.iloc[max(0, i - 63)] - 1).reindex(f.index)
     f["chg1d"] = (g.adj.iloc[i] / g.adj.iloc[i - 1] - 1).reindex(f.index)
+    f["strength"] = strength(g.adj).reindex(f.index)
 
     f["status"] = classify(f)
     # lumpy = order-driven/one-off sales (best of last 4 quarters > 2x worst); growth may not repeat

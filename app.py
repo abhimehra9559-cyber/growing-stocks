@@ -83,9 +83,10 @@ label p {{ font-size: .82rem !important; color: var(--dim) !important; }}
 .LEADER {{ color: {STATUS_C['LEADER']}; }} .EMERGING {{ color: {STATUS_C['EMERGING']}; }} .WAIT {{ color: {STATUS_C['WAIT']}; }}
 .HOT {{ color: {STATUS_C['HOT']}; }} .BROKE {{ color: {STATUS_C['BROKE']}; }}
 .empty {{ color: var(--dim); font-size: .88rem; padding: .4rem 0; }}
-.how {{ max-width: 62rem; margin: .2rem 0 1rem; font-size: .84rem; line-height: 1.6; }} .how summary, .ask summary {{ cursor: pointer; list-style: none; }}
+.how {{ margin: .2rem 0 1rem; font-size: .84rem; line-height: 1.6; }} .how summary, .ask summary {{ cursor: pointer; list-style: none; }}
 .how summary {{ color: var(--dim); }} .how summary::before {{ content: "+ "; }} .how[open] > summary::before {{ content: "− "; }}
-.how p {{ margin: .3rem 0; font-size: .84rem; color: var(--dim); }} .how .thumb {{ border-left: 2px solid var(--amber); padding-left: .8rem; color: var(--text); }}
+.how > p {{ max-width: 62rem; }} .how p {{ margin: .3rem 0; font-size: .84rem; color: var(--dim); }} .how .thumb {{ border-left: 2px solid var(--amber); padding-left: .8rem; color: var(--text); }}
+.more {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .7rem 2.4rem; margin: .7rem 0 .9rem; }} .more > div > b {{ color: var(--amber); font-weight: 400; }} .more p {{ margin: .1rem 0 0; }} .more p b {{ color: var(--text); font-weight: 600; }}
 .says {{ list-style: none; padding: 0; margin: .3rem 0 .6rem; max-width: 62rem; font-size: .92rem; }} .says li {{ display: flex; gap: .7rem; margin: 0; padding: .15rem 0; }} .says b {{ font-weight: 600; }}
 .asks {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 0 2rem; }}
 .ask {{ border-bottom: 1px solid var(--line); padding: .55rem 0; }} .ask summary {{ display: flex; gap: .7rem; }} .ask small {{ display: block; color: var(--dim); font-size: .84rem; line-height: 1.5; }}
@@ -289,7 +290,8 @@ def how(key, to=st):
     """How to read a section, right under it."""
     what, read, thumb = teach.GUIDES[key]
     show(f'<details class="how"{"" if BRIEF.exists() else " open"}><summary>how to read this</summary><p>{esc(what)} {esc(read)}</p>'
-         f'<p class="thumb"><span class="am">remember</span> {esc(thumb)}</p></details>', to)
+         '<div class="more">' + "".join(f"<div><b>{esc(h)}</b><p>{bold(x)}</p></div>" for h, x in teach.MORE[key])
+         + f'</div><p class="thumb"><span class="am">remember</span> {esc(thumb)}</p></details>', to)
 
 
 def says(les, key, to=st):
@@ -1121,7 +1123,7 @@ if in_pf:
 
 t_month, t_mine, t_find, t_check, t_hist = st.tabs(["this month", "my stocks", "find stocks", "check a stock", "track record"])
 t_today, t_watch = t_mine.tabs(["today", "watchlist"])
-t_board, t_bo, t_lt, t_sec = t_find.tabs(["board", "breakouts", "long-term", "themes"])
+t_board, t_str, t_bo, t_lt, t_sec = t_find.tabs(["board", "strong growers", "breakouts", "long-term", "themes"])
 t_stock, t_cmp, t_fil = t_check.tabs(["stock", "compare", "filings"])
 
 @st.cache_data(ttl=300)
@@ -1178,7 +1180,7 @@ def month_tab():
     r = bs.loc[pk.symbol] if isinstance(pk.symbol, str) and pk.symbol in bs.index else None
     stock_rs, m_name = monthly.budget(p), f"{pd.Timestamp(pk.date):%B %Y}"
     ok = isinstance(pk.symbol, str)
-    live = r is not None and r.status in ("LEADER", "EMERGING")
+    live = r is not None and r.status in rising.KEEP
     qty = int(stock_rs // pk.price) if ok else 0
     spent = qty * pk.price if ok else 0
     rest_rs = p["amount"] - spent
@@ -1201,7 +1203,7 @@ def month_tab():
                   'whole amount in the index fund: waiting is part of the rule.</div>')
     c1, c2 = st.columns([3, 2], gap="large")
     with c1:
-        sec(f"{m_name}: the stock", f"{status(r.status)} · steadiness {pk.score:.0f} of 100" if ok and live else "")
+        sec(f"{m_name}: the stock", status(r.status) if ok and live else "")
         show(ticket)
     with c2:
         sec("your money this month", f'₹{p["amount"]:,}')
@@ -1210,7 +1212,9 @@ def month_tab():
     if ok and live:
         why = [f"sales {pct(r.sales_yoy)} and profit {pct(r.pat_yoy)} against the same quarter last year",
                f"price {abs(r.off_high - 1):.0%} below its one-year high, and above its 200-day average",
-               f"steadiness {pk.score:.0f} of 100: daily swings are calmer than {r.s_calm / 25:.0%} of the board, and it is bigger than {r.s_size / 25:.0%} of it"]
+               f"the price is {pct(r.ret1y)} in a year"]
+        line = list(rising.strong(b).symbol)
+        why[2] += f": number {line.index(pk.symbol) + 1} of {len(line)} for a strong, calm rise" if pk.symbol in line else ""
         lt_ = longterm_check(pk.symbol) or {}
         risk = [RISK_TXT.get(w, w) for w in str(lt_.get("warnings") or "").split("; ") if w and w != "nan"] + [x for x in [
                             "sales jump around a lot from quarter to quarter" if r.get("lumpy") in (True, "True") else "",
@@ -1262,8 +1266,8 @@ def month_tab():
     how("picks")
     sec("does this rule work?", monthly.PROOF)
     show('<div class="panel"><div class="proof">' + "".join(
-        f'<span>{esc(k)}</span><div><i class="{c}" style="width:{max(v, 0) * 4}%"></i>{t}</div>' for k, v, t, c in monthly.PROOF_BARS)
-         + '</div><div class="note">it is one 3½-year period, and one stock can still halve.</div></div>')
+        f'<span>{esc(k)}</span><div><i class="{c}" style="width:{max(v, 0) * 2.5}%"></i>{t}</div>' for k, v, t, c in monthly.PROOF_BARS)
+         + '</div><div class="note">three good years for growing companies. in 2017–19 the same rule lost about 11% a year, and one stock can still halve.</div></div>')
     how("works")
 
 
@@ -1357,7 +1361,7 @@ with t_today:
     if cal_path.exists():
         cal = pd.read_csv(cal_path, parse_dates=["date"])
         mine = set(watch) | set(pos.symbol) | set(up.symbol)
-        cal = cal[cal.symbol.isin(mine) & (cal.date <= asof + pd.Timedelta(days=12))].sort_values("date")
+        cal = cal[cal.symbol.isin(mine) & (cal.date >= pd.Timestamp.now().normalize()) & (cal.date <= asof + pd.Timedelta(days=12))].sort_values("date")
         why = lambda s: "holding" if s in set(pos.symbol) else "watchlist" if s in watch else bs.status.get(s, "")
         sec("results coming up", "don't buy into a result — wait for the reaction")
         show(table([dict(d=f"{r.date:%a %d %b}", sym=f"<b>{esc(r.symbol)}</b>",
@@ -1375,7 +1379,7 @@ with t_today:
 
 # ---------------------------------------------------------------- board
 MEANS = {"LEADER": "growing, and already up 80–150% in a year", "EMERGING": "growth speeding up, and the price agrees",
-         "WAIT": "watch only: buy above its trigger price", "HOT": "ran over 150% in a year: too late", "BROKE": "it was on the list, then its trend broke"}
+         "WAIT": "watch only: buy above its trigger price", "HOT": "up over 150% in a year: still growing, but it swings hardest", "BROKE": "it was on the list, then its trend broke"}
 with t_board:
     show('<div class="labels">' + "".join(f"<div><b>{int(cnt.get(s, 0))}</b>{status(s)}<div>{MEANS[s]}</div></div>" for s in STATUSES) + "</div>")
     fn_p = DATA / "funnel.json"
@@ -1395,8 +1399,8 @@ with t_board:
                     dict(g="4 run-up", _wrap=f"up &gt;{R['run_up']:.0%} in a year → leader, "
                                        f"otherwise emerging · fails trend but still above "
                                        f"{R['wait_floor']:.0%} of its high → wait"),
-                    dict(g="order", _wrap="within a label: rank of sales growth + profit growth + ½ margin change + ½ 3-month momentum "
-                                      "− 1 for one-off quarters")],
+                    dict(g="order", _wrap="within a label: steadiness, 25 points each for a bigger company, a calmer price, more shares taken home, "
+                                      "and a higher margin than a year ago")],
                     [("g", "gate"), ("_wrap", "rule")]))
                 show('<div class="note">prices adjusted for splits and bad prints · results are public ~45–60 days after the quarter · '
                      'thresholds were chosen by judgment and checked on a 3-year backtest (see <b>track record</b>) — '
@@ -1435,6 +1439,28 @@ with t_board:
                 ("s", "sales"), ("p", "profit"), ("cap", "capex"), ("pe", "P/E"), ("y", "1 year"), ("t", "trigger"), ("m", "size ₹ Cr"), ("sc", "steadiness")],
                numeric={"c", "d", "s", "p", "pe", "y", "t", "m", "sc"}))
     how("board")
+
+# ---------------------------------------------------------------- strong growers
+@st.cache_data(ttl=300)
+def red_flags():
+    return monthly.vetoes()
+
+
+with t_str:
+    sg = rising.strong(b)
+    sg["veto"] = sg.symbol.map(red_flags())
+    cap = st.number_input("max price ₹", 0, 100000, 0, 100, help="0 = no limit", key="strong_px")
+    if cap:
+        sg = sg[sg.close <= cap]
+    sec("strong growers", f"top 20 of {len(sg)} · fast-growing companies in an uptrend, strongest calm rise first")
+    show(table([dict(n=i, sym=f"<b>{esc(r.symbol)}</b>" + (f' <span class="dn" title="{esc(r.veto)}">⚠</span>' if isinstance(r.veto, str) else "")
+                     + f'<span class="sub">{esc(r.industry) if isinstance(r.industry, str) else "–"}</span>',
+                     st=status(r.status), c=num(r.close, 2), s=pct(r.sales_yoy),
+                     p=pct(r.pat_yoy), y=pct(r.ret1y), h=pct(r.off_high - 1), k=num(r.strength, 0)) for i, r in enumerate(sg.head(20).itertuples(), 1)],
+               [("n", "#"), ("sym", "stock"), ("st", "label"), ("c", "price"), ("s", "sales"), ("p", "profit"), ("y", "1 year"), ("h", "below high"),
+                ("k", "calm strength")], numeric={"c", "s", "p", "y", "h", "k"})
+         if len(sg) else '<div class="empty">nothing here yet: press update data once</div>')
+    how("strong")
 
 # ---------------------------------------------------------------- breakouts
 @st.cache_data(ttl=300)

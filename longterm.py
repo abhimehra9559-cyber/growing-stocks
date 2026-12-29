@@ -255,7 +255,7 @@ def _finish(d, ref=None):
     return d
 
 
-SERIOUS = r"show cause|sebi order|adjudicat|penalt|fraud|forensic|raid|search and seizure|insolvency|nclt|winding|"           r"default|qualified opinion|resignation of (?:the )?(?:statutory )?auditor|whistle"
+SERIOUS = r"show cause|sebi order|adjudicat|penalt|fraud|forensic|\braid|search and seizure|insolvency|nclt|winding[- ]up|"           r"default|qualified opinion|resignation of (?:the )?(?:statutory )?auditor|whistle"
 
 
 def _filing_flags(days=120):

@@ -1,6 +1,6 @@
-"""One stock a month: the steadiest leader / emerging stock you can afford and don't already own, with an index fund beside it.
+"""One stock a month: the strongest calm riser among fast growers that you can afford and don't already own, with an index fund beside it.
 
-The rule is the board's own (rising.classify + the steadiness score), so nothing here is a second opinion. Each month's
+The rule is the board's own (rising.classify, ordered by rising.strong), so nothing here is a second opinion. Each month's
 pick is written down once, on the first scan of the month, and never changed: the "how it's doing" table is a real
 record against the Nifty 500, not a backtest.
 
@@ -10,14 +10,16 @@ import io
 
 import pandas as pd
 
+import rising
 from config import DATA, nse_session
 from safeio import read_json, save_csv, save_json
 
 PLAN, PICKS, INDEX = DATA / "plan.json", DATA / "monthly_picks.csv", DATA / "nifty500.json"
-PROOF = ("return a year if you had put in ₹500 a month from June 2023 to December 2026, using only what was public each day. "
+PROOF = ("return a year if you had put in ₹500 a month from January 2024 to December 2026, using only what was public each day. "
          "costs are included, tax is not. exits follow the app's own rule.")
-PROOF_BARS = [("one of its top 5 each month: the middle investor", 20, "about 20%", "best"), ("always its first pick", 12, "12%", ""),
-              ("one of its top 5: the unlucky 1 in 10", 4, "under 4%", ""), ("Nifty 500", 7, "7%", "index"), ("random stocks", -1, "about −1%", "index")]
+PROOF_BARS = [("one of its top 5 each month: the middle investor", 38, "about 38%", "best"), ("always its first pick", 35, "35%", ""),
+              ("the steadiest stock (the app's rule before)", 26, "26%", ""), ("one of its top 5: the unlucky 1 in 10", 19, "under 19%", ""),
+              ("Nifty 500", 4, "4%", "index"), ("random stocks", -10, "about −10%", "index")]
 COLS = ["month", "date", "symbol", "price", "status", "score", "budget", "skipped"]
 
 
@@ -34,10 +36,9 @@ def budget(p):
 
 
 def choose(board, max_price, held=(), vetoes=None, exclude=()):
-    """-> (row or None, [(symbol, why it was passed over)]). The highest steadiness score among leaders and emerging
-    stocks. vetoes: {symbol: reason} for live red flags (NSE watch list, serious filings), which have no history to test."""
+    """-> (row or None, [(symbol, why it was passed over)]). The first of rising.strong that passes. vetoes: {symbol: reason} for live red flags (NSE watch list, serious filings), which have no history to test."""
     vetoes, passed = vetoes or {}, []
-    for r in board[board.status.isin(["LEADER", "EMERGING"])].sort_values(["score", "symbol"], ascending=[False, True]).itertuples():
+    for r in rising.strong(board).itertuples():
         why = ("you already own it" if r.symbol in held else
                vetoes.get(r.symbol) or
                ("a sector you left out" if getattr(r, "industry", None) in exclude else
@@ -48,9 +49,20 @@ def choose(board, max_price, held=(), vetoes=None, exclude=()):
     return None, passed
 
 
+def restricted(stage):
+    """NSE puts stocks on its watch list just for rising a lot. Stage I only asks for full payment, which a delivery buyer
+    makes anyway, and the test had such stocks in it. Later stages limit the daily move and the trading itself."""
+    return not str(stage).endswith("TASM) - Stage I")
+
+
 def vetoes():
     import longterm
-    return {**{s: "on NSE's watch list" for s in longterm._surveillance()},
+    try:
+        import insights
+        watch = insights.surveillance()
+    except Exception:  # NSE not answering must not stop the pick
+        watch = {}
+    return {**{s: "NSE limits trading in it" for s, stage in watch.items() if restricted(stage)},
             **{s: f"serious filing: {w}" for s, w in longterm._filing_flags().items()}}
 
 
@@ -104,5 +116,5 @@ if __name__ == "__main__":
     import portfolio
     b = pd.read_csv(DATA / "rising_latest.csv")
     r, passed = choose(b, budget(plan()), set(portfolio.open_positions().symbol), vetoes(), plan()["exclude"])
-    print(f"{r.symbol} ₹{r.close:,.2f} · {r.status} · steadiness {r.score}" if r else "no stock passes: index fund only")
+    print(f"{r.symbol} ₹{r.close:,.2f} · {r.status} · calm strength {r.strength:.0f}" if r else "no stock passes: index fund only")
     print("passed over:", "; ".join(f"{s} ({w})" for s, w in passed) or "none")
